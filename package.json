@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "snapshot": "node --env-file-if-exists=.env scripts/snapshot.ts",
+    "fixture:create": "node --env-file-if-exists=.env scripts/devnet-fixture.ts create",
+    "fixture:status": "node --env-file-if-exists=.env scripts/devnet-fixture.ts status",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push"
   },
@@ -27,6 +29,9 @@
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
+    "@solana-program/system": "^0.14.1",
+    "@solana-program/token-2022": "~0.17.0",
+    "@solana/kit": "^8.3.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
