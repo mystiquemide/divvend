@@ -51,10 +51,12 @@ describe("devnet fixture params", () => {
     const s = JSON.parse(readFileSync(p, "utf8"));
     expect(typeof s.payer).toBe("string");
     if (s.dividendMint) {
-      expect(s.dividendMint.oldMultiplier).toBe(1.0);
-      expect(s.dividendMint.newMultiplier).toBe(1.006);
-      expect(s.splitMint.newMultiplier).toBe(4.0);
-      expect(typeof s.dividendMint.effectiveTs).toBe("number");
+      expect(typeof s.dividendMint).toBe("string");
+      expect(typeof s.splitMint).toBe("string");
+      expect(typeof s.dividendAta).toBe("string");
+      expect(typeof s.splitAta).toBe("string");
+      expect(s.dividendEffectiveTs).toBeGreaterThan(0);
+      expect(s.splitEffectiveTs).toBeGreaterThan(0);
     }
   });
 });

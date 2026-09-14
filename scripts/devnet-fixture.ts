@@ -19,7 +19,8 @@ import {
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   appendTransactionMessageInstructions,
-  signAndSendTransactionMessageWithSigners,
+  signTransactionMessageWithSigners,
+  getBase64EncodedWireTransaction,
   type KeyPairSigner,
 } from "@solana/kit";
 import { getCreateAccountInstruction } from "@solana-program/system";
@@ -82,7 +83,9 @@ async function send(payer: KeyPairSigner, ixs: unknown[]) {
     (m) => setTransactionMessageLifetimeUsingBlockhash(bh, m),
     (m) => appendTransactionMessageInstructions(ixs as never[], m),
   );
-  const sig = await signAndSendTransactionMessageWithSigners(msg);
+  const tx = await signTransactionMessageWithSigners(msg);
+  const b64 = getBase64EncodedWireTransaction(tx);
+  const sig = await rpc.sendTransaction(b64 as never, { encoding: "base64" }).send();
   // wait for confirmation
   for (let i = 0; i < 20; i++) {
     const st = await rpc.getSignatureStatuses([sig as never]).send();
@@ -98,13 +101,23 @@ async function createScaledMint(
   multiplier: number,
 ): Promise<{ mint: KeyPairSigner }> {
   const mint = await generateKeyPairSigner();
-  const space = BigInt(getMintSize([{ __kind: "ScaledUiAmountConfig", authority: payer.address, multiplier }]));
+  const space = BigInt(
+    getMintSize([
+      {
+        __kind: "ScaledUiAmountConfig",
+        authority: payer.address,
+        multiplier,
+        newMultiplier: multiplier,
+        newMultiplierEffectiveTimestamp: 0n,
+      },
+    ]),
+  );
   const rent = (await rpc.getMinimumBalanceForRentExemption(space).send()) as bigint;
   await send(payer, [
     getCreateAccountInstruction({
       payer,
       newAccount: mint,
-      lamports: rent,
+      lamports: lamports(rent),
       space,
       programAddress: TOKEN_2022_PROGRAM_ADDRESS,
     }),
@@ -160,7 +173,10 @@ async function scheduleUpdate(payer: KeyPairSigner, mint: string, newMult: numbe
 
 async function readScaled(mint: string) {
   const m = await fetchMint(rpc, address(mint));
-  const ext = m.data.extensions?.find((e: any) => e.__kind === "ScaledUiAmount") as any;
+  const exts: any[] = (m.data.extensions as any)?.__option === "Some"
+    ? (m.data.extensions as any).value
+    : [];
+  const ext = exts.find((e: any) => e.__kind === "ScaledUiAmountConfig") as any;
   return {
     multiplier: ext?.multiplier,
     newMultiplier: ext?.newMultiplier,
